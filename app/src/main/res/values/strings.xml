@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">MHP3rd Launcher</string>
+    <string name="setup_title">Monster Hunter Portable 3rd</string>
+    <string name="setup_subtitle">Lanzador e instalador ISO9660 para PPSSPP</string>
+    <string name="setup_cta_select_iso">Seleccionar archivo ISO</string>
+    <string name="setup_hint">Selecciona tu respaldo legal en formato .ISO. La app inspecciona y registra los archivos .bin internos sin duplicar el espacio de almacenamiento.</string>
+    <string name="installing_title">Instalando…</string>
+    <string name="installing_scanning">Analizando estructura ISO9660…</string>
+    <string name="installing_complete">Instalación completada</string>
+    <string name="installing_cancel">Cancelar</string>
+    <string name="play_in_ppsspp">Jugar en PPSSPP</string>
+    <string name="install_ppsspp">Instalar Complemento</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_files">Archivos .BIN</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="action_change_iso">Cambiar ISO</string>
+    <string name="action_reinstall">Re-escanear ISO</string>
+    <string name="action_explore_bin">Ver .BIN</string>
+    <string name="error_no_ppsspp">No se encontró PPSSPP instalado en este dispositivo.</string>
+    <string name="error_launch_failed">No se pudo abrir la imagen ISO en PPSSPP.</string>
+    <string name="error_invalid_iso">El archivo seleccionado no es una imagen ISO9660 válida.</string>
+</resources>

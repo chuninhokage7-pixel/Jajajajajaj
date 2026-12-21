@@ -1,0 +1,6 @@
+{
+  "name": "MHP3rd Launcher",
+  "description": "Instalador de archivo ISO e índice de recursos .bin con lanzamiento directo en PPSSPP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
