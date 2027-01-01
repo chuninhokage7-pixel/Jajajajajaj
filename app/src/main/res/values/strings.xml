@@ -3,6 +3,7 @@
     <string name="setup_title">Monster Hunter Portable 3rd</string>
     <string name="setup_subtitle">Lanzador e instalador ISO9660 para PPSSPP</string>
     <string name="setup_cta_select_iso">Seleccionar archivo ISO</string>
+    <string name="setup_cta_select_data_folder">Seleccionar Carpeta de datos</string>
     <string name="setup_hint">Selecciona tu respaldo legal en formato .ISO. La app inspecciona y registra los archivos .bin internos sin duplicar el espacio de almacenamiento.</string>
     <string name="installing_title">Instalando…</string>
     <string name="installing_scanning">Analizando estructura ISO9660…</string>

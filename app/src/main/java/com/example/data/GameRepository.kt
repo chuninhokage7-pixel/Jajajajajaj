@@ -153,6 +153,49 @@ class GameRepository(private val context: Context) {
     prefs.edit().putBoolean(KEY_SETUP_COMPLETED, completed).apply()
   }
 
+  fun getDataFolderUri(): String? = prefs.getString(KEY_DATA_FOLDER_URI, null)?.ifBlank { null }
+
+  fun getDataFolderName(): String? = prefs.getString(KEY_DATA_FOLDER_NAME, null)?.ifBlank { null }
+
+  fun setDataFolder(uriString: String, displayName: String) {
+    prefs.edit()
+      .putString(KEY_DATA_FOLDER_URI, uriString)
+      .putString(KEY_DATA_FOLDER_NAME, displayName)
+      .apply()
+  }
+
+  fun getLanguageCode(): String = prefs.getString(KEY_APP_LANGUAGE, "es") ?: "es"
+
+  fun setLanguageCode(code: String) {
+    prefs.edit().putString(KEY_APP_LANGUAGE, code).apply()
+  }
+
+  fun getDatabaseFavorites(): Set<String> =
+    prefs.getStringSet(KEY_DB_FAVORITES, emptySet())?.toSet() ?: emptySet()
+
+  fun saveDatabaseFavorites(ids: Set<String>) {
+    prefs.edit().putStringSet(KEY_DB_FAVORITES, ids.toSet()).apply()
+  }
+
+  fun getAdHocSettings(): AdHocSettings =
+    AdHocSettings(
+      enabled = prefs.getBoolean(KEY_ADHOC_ENABLED, true),
+      serverHost = prefs.getString(KEY_ADHOC_SERVER, "myneighborsushicat.com") ?: "myneighborsushicat.com",
+      portOffset = prefs.getInt(KEY_ADHOC_PORT_OFFSET, 0),
+      virtualMac = prefs.getString(KEY_ADHOC_MAC, "02:50:53:50:33:01") ?: "02:50:53:50:33:01",
+      fastServerMode = prefs.getBoolean(KEY_ADHOC_HOST_MODE, false),
+    )
+
+  fun saveAdHocSettings(settings: AdHocSettings) {
+    prefs.edit()
+      .putBoolean(KEY_ADHOC_ENABLED, settings.enabled)
+      .putString(KEY_ADHOC_SERVER, settings.serverHost.trim())
+      .putInt(KEY_ADHOC_PORT_OFFSET, settings.portOffset.coerceIn(0, 60000))
+      .putString(KEY_ADHOC_MAC, settings.virtualMac.trim())
+      .putBoolean(KEY_ADHOC_HOST_MODE, settings.fastServerMode)
+      .apply()
+  }
+
   fun getGameStats(): GameStats =
     GameStats(
       totalPlayTimeMs = prefs.getLong(KEY_TOTAL_PLAY_TIME_MS, 0L),
@@ -192,6 +235,15 @@ class GameRepository(private val context: Context) {
     private const val KEY_AUTO_LAUNCH = "auto_launch_after_install"
     private const val KEY_KEEP_SCREEN_AWAKE = "keep_screen_awake"
     private const val KEY_SETUP_COMPLETED = "setup_completed"
+    private const val KEY_DATA_FOLDER_URI = "data_folder_uri"
+    private const val KEY_DATA_FOLDER_NAME = "data_folder_name"
+    private const val KEY_APP_LANGUAGE = "app_language_code"
+    private const val KEY_DB_FAVORITES = "database_favorites"
+    private const val KEY_ADHOC_ENABLED = "adhoc_enabled"
+    private const val KEY_ADHOC_SERVER = "adhoc_server_host"
+    private const val KEY_ADHOC_PORT_OFFSET = "adhoc_port_offset"
+    private const val KEY_ADHOC_MAC = "adhoc_virtual_mac"
+    private const val KEY_ADHOC_HOST_MODE = "adhoc_host_mode"
     private const val KEY_TOTAL_PLAY_TIME_MS = "total_play_time_ms"
     private const val KEY_SESSION_COUNT = "session_count"
     private const val KEY_LAST_PLAYED_MS = "last_played_at_ms"

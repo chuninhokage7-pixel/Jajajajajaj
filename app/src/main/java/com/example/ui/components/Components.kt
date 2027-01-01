@@ -34,12 +34,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.BronzeBorder
 import com.example.ui.theme.CharcoalCard
-import com.example.ui.theme.JadeContainer
-import com.example.ui.theme.JadeTertiary
 import com.example.ui.theme.MutedParchment
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ParchmentText
 import com.example.ui.theme.SubtleStone
+import com.example.ui.theme.VermilionContainer
 import com.example.ui.theme.VermilionPrimary
 
 @Composable
@@ -167,7 +166,7 @@ fun CheckableActionButton(
         tint =
           when {
             primary && !completed -> ParchmentText
-            completed -> JadeTertiary
+            completed -> VermilionPrimary
             else -> VermilionPrimary
           },
         modifier = Modifier.size(18.dp),
@@ -185,7 +184,7 @@ fun CheckableActionButton(
         contentDescription = if (completed) "Completado" else "Pendiente",
         tint =
           when {
-            completed -> JadeTertiary
+            completed -> VermilionPrimary
             primary -> ParchmentText.copy(alpha = 0.78f)
             else -> SubtleStone
           },
@@ -221,13 +220,13 @@ fun CheckableActionButton(
       contentPadding = PaddingValues(horizontal = 14.dp),
       border = BorderStroke(
         1.dp,
-        if (completed) JadeTertiary.copy(alpha = 0.55f) else BronzeBorder,
+        if (completed) VermilionPrimary.copy(alpha = 0.85f) else BronzeBorder,
       ),
       colors = ButtonDefaults.outlinedButtonColors(
-        containerColor = if (completed) JadeContainer.copy(alpha = 0.35f) else Color.Transparent,
+        containerColor = if (completed) VermilionContainer.copy(alpha = 0.5f) else Color.Transparent,
         contentColor = ParchmentText,
         disabledContentColor = ParchmentText,
-        disabledContainerColor = if (completed) JadeContainer.copy(alpha = 0.35f) else Color.Transparent,
+        disabledContainerColor = if (completed) VermilionContainer.copy(alpha = 0.5f) else Color.Transparent,
       ),
     ) {
       content()
@@ -242,7 +241,7 @@ fun VermilionProgressBar(
   completed: Boolean = false,
 ) {
   val clamped = progress.coerceIn(0f, 1f)
-  val fillColor = if (completed) JadeTertiary else VermilionPrimary
+  val fillColor = VermilionPrimary
   Box(
     modifier = modifier
       .fillMaxWidth()

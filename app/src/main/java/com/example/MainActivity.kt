@@ -1,22 +1,29 @@
 package com.example
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,67 +34,69 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.audio.BackgroundMusicManager
+import com.example.audio.MusicTrack
 import com.example.model.InstallProgressState
 import com.example.ui.LauncherTab
 import com.example.ui.MainViewModel
 import com.example.ui.UiEvent
 import com.example.ui.components.LacquerCard
-import com.example.ui.components.StatusPill
+import com.example.ui.components.LauncherTopBar
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.LocalExtraStrings
+import com.example.ui.i18n.appStringsFor
+import com.example.ui.i18n.extraStringsFor
+import com.example.ui.screens.AnimatedLoadingScreen
+import com.example.ui.screens.DatabaseScreen
 import com.example.ui.screens.FilesScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InstallingDialog
+import com.example.ui.screens.MultiplayerScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SetupScreen
+import com.example.ui.screens.ThankYouScreen
 import com.example.ui.theme.BronzeBorder
-import com.example.ui.theme.JadeContainer
-import com.example.ui.theme.JadeTertiary
 import com.example.ui.theme.LacquerSurface
 import com.example.ui.theme.Mhp3rdLauncherTheme
 import com.example.ui.theme.MutedParchment
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ParchmentText
-import com.example.ui.theme.VermilionContainer
 import com.example.ui.theme.VermilionPrimary
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -95,21 +104,95 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    enableEdgeToEdge()
+    enableEdgeToEdge(
+      statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+      navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+    )
+    hideSystemBars()
     setContent {
       Mhp3rdLauncherTheme {
         Mhp3rdLauncherApp(viewModel = viewModel)
       }
     }
   }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus) {
+      hideSystemBars()
+    }
+  }
+
+  private fun hideSystemBars() {
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    controller.systemBarsBehavior =
+      WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    controller.hide(WindowInsetsCompat.Type.systemBars())
+  }
 }
 
 @Composable
 private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val appStrings = remember(uiState.appLanguage) { appStringsFor(uiState.appLanguage) }
+  val extraStrings = remember(uiState.appLanguage) { extraStringsFor(uiState.appLanguage) }
+  CompositionLocalProvider(
+    LocalAppStrings provides appStrings,
+    LocalExtraStrings provides extraStrings,
+  ) {
+    Mhp3rdLauncherAppContent(viewModel = viewModel)
+  }
+}
+
+@Composable
+private fun Mhp3rdLauncherAppContent(viewModel: MainViewModel) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val strings = LocalAppStrings.current
   val snackbarHostState = remember { SnackbarHostState() }
   val lifecycleOwner = LocalLifecycleOwner.current
   val view = LocalView.current
+  val coroutineScope = rememberCoroutineScope()
+  val musicManager = remember(view.context) { BackgroundMusicManager(view.context) }
+  var showFirstLaunchLoader by remember { mutableStateOf(true) }
+  var isTransitioningToThanks by remember { mutableStateOf(false) }
+
+  LaunchedEffect(uiState.isLoadingInitial, uiState.isSetupCompleted) {
+    if (!uiState.isLoadingInitial) {
+      if (!uiState.isSetupCompleted && showFirstLaunchLoader) {
+        delay(1600L)
+      }
+      showFirstLaunchLoader = false
+    }
+  }
+
+  LaunchedEffect(
+    uiState.isLoadingInitial,
+    showFirstLaunchLoader,
+    uiState.isSetupCompleted,
+    uiState.showThankYouScreen,
+    isTransitioningToThanks,
+  ) {
+    if (isTransitioningToThanks) return@LaunchedEffect
+    when {
+      uiState.isLoadingInitial || (!uiState.isSetupCompleted && showFirstLaunchLoader) -> Unit
+      !uiState.isSetupCompleted && !uiState.showThankYouScreen -> {
+        musicManager.playTrack(
+          track = MusicTrack.PROOF_SETUP,
+          volume = 0.6f,
+          fadeInMs = 350L,
+          fadeOutOldMs = 450L,
+        )
+      }
+      else -> {
+        musicManager.playTrack(
+          track = MusicTrack.LIFE_MAIN,
+          volume = 1.0f,
+          fadeInMs = 450L,
+          fadeOutOldMs = 450L,
+        )
+      }
+    }
+  }
 
   val keepAwake = uiState.ppssppStatus.keepScreenAwake && uiState.installState is InstallProgressState.Running
   DisposableEffect(view, keepAwake) {
@@ -124,14 +207,30 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
     }
   }
 
-  DisposableEffect(lifecycleOwner) {
+  DisposableEffect(lifecycleOwner, musicManager) {
     val observer = LifecycleEventObserver { _, event ->
-      if (event == Lifecycle.Event.ON_RESUME) {
-        viewModel.refreshPpssppStatus()
+      when (event) {
+        Lifecycle.Event.ON_RESUME -> {
+          viewModel.refreshPpssppStatus()
+          viewModel.refreshLanInfo()
+          musicManager.onResume()
+        }
+        Lifecycle.Event.ON_PAUSE -> {
+          musicManager.onPause()
+        }
+        else -> Unit
       }
     }
     lifecycleOwner.lifecycle.addObserver(observer)
-    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+    }
+  }
+
+  DisposableEffect(musicManager) {
+    onDispose {
+      musicManager.release()
+    }
   }
 
   val openDocumentLauncher =
@@ -140,6 +239,15 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
     ) { uri ->
       if (uri != null) {
         viewModel.onIsoUriSelected(uri)
+      }
+    }
+
+  val openDataFolderLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+      if (uri != null) {
+        viewModel.onDataFolderUriSelected(uri)
       }
     }
 
@@ -152,6 +260,24 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
       }
     }
 
+  val createZipBackupLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+      if (uri != null) {
+        viewModel.backupSavedataToZip(uri)
+      }
+    }
+
+  val openZipRestoreLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+      if (uri != null) {
+        viewModel.restoreSavedataFromZip(uri)
+      }
+    }
+
   LaunchedEffect(viewModel) {
     viewModel.events.collect { event ->
       when (event) {
@@ -161,42 +287,82 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
             arrayOf("application/octet-stream", "application/x-iso9660-image", "*/*")
           )
         }
+        UiEvent.OpenDataFolderPicker -> {
+          openDataFolderLauncher.launch(null)
+        }
         is UiEvent.CreateConfigDocument -> {
           createConfigLauncher.launch(event.suggestedFileName)
+        }
+        is UiEvent.CreateZipBackup -> {
+          createZipBackupLauncher.launch(event.suggestedFileName)
+        }
+        UiEvent.OpenZipRestorePicker -> {
+          openZipRestoreLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
         }
       }
     }
   }
 
-  if (uiState.isLoadingInitial) {
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .background(ObsidianBg),
-      contentAlignment = Alignment.Center,
-    ) {
-      CircularProgressIndicator(color = VermilionPrimary)
-    }
+  if (uiState.isLoadingInitial || (!uiState.isSetupCompleted && showFirstLaunchLoader)) {
+    AnimatedLoadingScreen()
     return
   }
 
   val installedIso = uiState.installedIso
+  val dataFolderSelected = uiState.dataFolderUri != null
+  val addonReady =
+    uiState.ppssppStatus.isAnyInstalled || uiState.nativeCoreStatus?.isEmbeddedCoreLoaded == true
+  val setupCompletedSteps =
+    (if (installedIso != null) 1 else 0) +
+      (if (dataFolderSelected) 1 else 0) +
+      (if (addonReady) 1 else 0)
 
   if (!uiState.isSetupCompleted) {
     Box(modifier = Modifier.fillMaxSize()) {
-      SetupScreen(
-        isoInstalled = installedIso != null,
-        isoFileName = installedIso?.displayFileName,
-        ppssppStatus = uiState.ppssppStatus,
-        nativeCoreStatus = uiState.nativeCoreStatus,
-        bundledMotorApk = uiState.bundledMotorApk,
-        isInstallingMotorApk = uiState.isInstallingMotorApk,
-        onSelectIsoClick = { viewModel.requestOpenIsoPicker() },
-        onInstallBundledApkClick = { viewModel.installBundledMotorApk() },
-        onInstallPpssppClick = { viewModel.openPpssppPlayStore() },
-        onContinueClick = { viewModel.completeSetup() },
-        onSkipClick = { viewModel.completeSetup() },
-      )
+      if (uiState.showThankYouScreen) {
+        ThankYouScreen(
+          completedSteps = setupCompletedSteps,
+          onEnterLauncherClick = { viewModel.completeSetup() },
+          onBackClick = { viewModel.backFromThankYou() },
+        )
+      } else {
+        SetupScreen(
+          isoInstalled = installedIso != null,
+          isoFileName = installedIso?.displayFileName,
+          dataFolderSelected = dataFolderSelected,
+          dataFolderName = uiState.dataFolderName,
+          ppssppStatus = uiState.ppssppStatus,
+          nativeCoreStatus = uiState.nativeCoreStatus,
+          bundledMotorApk = uiState.bundledMotorApk,
+          isInstallingMotorApk = uiState.isInstallingMotorApk,
+          onSelectIsoClick = { viewModel.requestOpenIsoPicker() },
+          onSelectDataFolderClick = { viewModel.requestOpenDataFolderPicker() },
+          onInstallBundledApkClick = { viewModel.installBundledMotorApk() },
+          onInstallPpssppClick = { viewModel.openPpssppPlayStore() },
+          onContinueClick = {
+            if (!isTransitioningToThanks) {
+              isTransitioningToThanks = true
+              coroutineScope.launch {
+                musicManager.fadeOutCurrent(durationMs = 750L)
+                viewModel.proceedToThankYou()
+                isTransitioningToThanks = false
+              }
+            }
+          },
+          onSkipClick = {
+            if (!isTransitioningToThanks) {
+              isTransitioningToThanks = true
+              coroutineScope.launch {
+                musicManager.fadeOutCurrent(durationMs = 750L)
+                viewModel.proceedToThankYou()
+                isTransitioningToThanks = false
+              }
+            }
+          },
+          currentLanguage = uiState.appLanguage,
+          onLanguageSelected = { viewModel.setAppLanguage(it) },
+        )
+      }
       SnackbarHost(
         hostState = snackbarHostState,
         modifier = Modifier
@@ -210,163 +376,157 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
       viewModel.selectTab(LauncherTab.HOME)
     }
 
-    if (uiState.currentTab == LauncherTab.HOME) {
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .background(ObsidianBg)
-      ) {
-        HomeScreen(
-          info = installedIso,
-          gameStats = uiState.gameStats,
-          ppssppStatus = uiState.ppssppStatus,
-          nativeCoreStatus = uiState.nativeCoreStatus,
-          bundledMotorApk = uiState.bundledMotorApk,
-          isInstallingMotorApk = uiState.isInstallingMotorApk,
-          onPlayClick = { viewModel.launchInPpsspp() },
-          onChangeIsoClick = { viewModel.requestOpenIsoPicker() },
-          onRescanClick = { viewModel.rescanCurrentIso() },
-          onExploreFilesClick = { viewModel.selectTab(LauncherTab.FILES) },
-          onOpenSettingsClick = { viewModel.selectTab(LauncherTab.SETTINGS) },
-          onExportConfigClick = { viewModel.requestExportPpssppConfig() },
-          onInstallBundledApkClick = { viewModel.installBundledMotorApk() },
-          onInstallPpssppClick = { viewModel.openPpssppPlayStore() },
-        )
-        SnackbarHost(
-          hostState = snackbarHostState,
-          modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(bottom = 56.dp, start = 16.dp, end = 16.dp),
-        )
+    val onPrimaryLaunchClick = {
+      when {
+        installedIso == null -> viewModel.requestOpenIsoPicker()
+        addonReady -> viewModel.launchInPpsspp()
+        uiState.bundledMotorApk != null -> viewModel.installBundledMotorApk()
+        else -> viewModel.openPpssppPlayStore()
       }
-    } else {
-      val addonReady =
-        uiState.ppssppStatus.isAnyInstalled || uiState.nativeCoreStatus?.isEmbeddedCoreLoaded == true
-      val completedSteps = (if (installedIso != null) 1 else 0) + (if (addonReady) 1 else 0)
+    }
 
-      Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = ObsidianBg,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-      ) { innerPadding ->
-        Row(
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(ObsidianBg)
+        .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+      Column(modifier = Modifier.fillMaxSize()) {
+        LauncherTopBar(
+          currentTab = uiState.currentTab,
+          onJugarClick = {
+            if (uiState.currentTab == LauncherTab.HOME) {
+              onPrimaryLaunchClick()
+            } else {
+              viewModel.selectTab(LauncherTab.HOME)
+            }
+          },
+          onStorageClick = { viewModel.selectTab(LauncherTab.FILES) },
+          onMultiplayerClick = {
+            viewModel.refreshLanInfo()
+            viewModel.selectTab(LauncherTab.MULTIPLAYER)
+          },
+          onDatabaseClick = { viewModel.selectTab(LauncherTab.DATABASE) },
+          onSettingsClick = { viewModel.selectTab(LauncherTab.SETTINGS) },
+        )
+
+        if (uiState.currentTab != LauncherTab.HOME) {
+          HorizontalDivider(color = BronzeBorder.copy(alpha = 0.6f))
+        }
+
+        Box(
           modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
+            .weight(1f)
+            .fillMaxWidth(),
         ) {
-          NavigationRail(
-            containerColor = LacquerSurface,
-          ) {
-            LauncherTab.entries.forEach { tab ->
-              val selected = tab == uiState.currentTab
-              NavigationRailItem(
-                selected = selected,
-                onClick = { viewModel.selectTab(tab) },
-                icon = {
-                  Icon(
-                    imageVector = tabIcon(tab, selected),
-                    contentDescription = tab.label,
-                  )
-                },
-                label = { Text(tab.label) },
-                colors = NavigationRailItemDefaults.colors(
-                  selectedIconColor = VermilionPrimary,
-                  selectedTextColor = ParchmentText,
-                  indicatorColor = VermilionContainer,
-                  unselectedIconColor = MutedParchment,
-                  unselectedTextColor = MutedParchment,
-                ),
-              )
-            }
-          }
-
-          VerticalDivider(color = BronzeBorder)
-
-          Column(
-            modifier = Modifier
-              .weight(1f)
-              .fillMaxHeight()
-          ) {
-            Surface(color = LacquerSurface, modifier = Modifier.fillMaxWidth()) {
-              Column {
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                  Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  ) {
-                    Text(
-                      text = stringResource(id = R.string.app_name),
-                      style = MaterialTheme.typography.titleMedium,
-                      color = ParchmentText,
-                    )
-                    Text(
-                      text = "· ${uiState.currentTab.label}",
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = MutedParchment,
-                    )
-                  }
-                  StatusPill(
-                    text = "$completedSteps/2 listos",
-                    dotColor = if (completedSteps == 2) JadeTertiary else VermilionPrimary,
-                    backgroundColor = if (completedSteps == 2) JadeContainer else VermilionContainer,
-                    contentColor = ParchmentText,
-                  )
-                }
-                HorizontalDivider(color = BronzeBorder)
+          AnimatedContent(
+            targetState = uiState.currentTab,
+            transitionSpec = {
+              val goingRight = targetState.ordinal >= initialState.ordinal
+              val slideIn = slideInHorizontally(tween(220)) { w -> if (goingRight) w / 10 else -w / 10 }
+              val slideOut = slideOutHorizontally(tween(180)) { w -> if (goingRight) -w / 10 else w / 10 }
+              (slideIn + fadeIn(tween(220))) togetherWith (slideOut + fadeOut(tween(160)))
+            },
+            label = "launcher_tab_transition",
+          ) { tab ->
+            when (tab) {
+              LauncherTab.HOME -> {
+                HomeScreen(
+                  info = installedIso,
+                  gameStats = uiState.gameStats,
+                  ppssppStatus = uiState.ppssppStatus,
+                  nativeCoreStatus = uiState.nativeCoreStatus,
+                  bundledMotorApk = uiState.bundledMotorApk,
+                  isInstallingMotorApk = uiState.isInstallingMotorApk,
+                  onPlayClick = { viewModel.launchInPpsspp() },
+                  onChangeIsoClick = { viewModel.requestOpenIsoPicker() },
+                  onInstallBundledApkClick = { viewModel.installBundledMotorApk() },
+                  onInstallPpssppClick = { viewModel.openPpssppPlayStore() },
+                )
               }
-            }
-
-            Box(
-              modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-            ) {
-              when (uiState.currentTab) {
-                LauncherTab.HOME -> Unit
-                LauncherTab.FILES -> {
-                  if (installedIso != null) {
-                    FilesScreen(
-                      info = installedIso,
-                      searchQuery = uiState.searchQuery,
-                      selectedCategory = uiState.selectedCategory,
-                      onSearchQueryChange = viewModel::updateSearchQuery,
-                      onCategoryChange = viewModel::selectCategory,
-                    )
-                  } else {
-                    MissingIsoEmptyState(
-                      onSelectIsoClick = { viewModel.requestOpenIsoPicker() }
-                    )
-                  }
-                }
-                LauncherTab.SETTINGS -> {
-                  SettingsScreen(
-                    ppssppStatus = uiState.ppssppStatus,
-                    nativeCoreStatus = uiState.nativeCoreStatus,
-                    bundledMotorApk = uiState.bundledMotorApk,
-                    isInstallingMotorApk = uiState.isInstallingMotorApk,
-                    onSelectVariant = viewModel::setPreferredVariant,
-                    onAutoLaunchToggle = viewModel::setAutoLaunchAfterInstall,
-                    onKeepAwakeToggle = viewModel::setKeepScreenAwake,
-                    onExportConfigClick = { viewModel.requestExportPpssppConfig() },
-                    onInstallBundledApkClick = { viewModel.installBundledMotorApk() },
-                    onInstallPpssppClick = { viewModel.openPpssppPlayStore() },
-                    onChangeIsoClick = { viewModel.requestOpenIsoPicker() },
-                    onUnlinkIsoClick = { viewModel.unlinkIso() },
-                  )
-                }
+              LauncherTab.FILES -> {
+                FilesScreen(
+                  info = installedIso,
+                  searchQuery = uiState.searchQuery,
+                  selectedCategory = uiState.selectedCategory,
+                  activeSubTab = uiState.storageSubTab,
+                  dataFolderName = uiState.dataFolderName,
+                  dataFolderSummary = uiState.dataFolderSummary,
+                  isDataFolderBusy = uiState.isDataFolderBusy,
+                  onSelectSubTab = viewModel::selectStorageSubTab,
+                  onSelectDataFolderClick = { viewModel.requestOpenDataFolderPicker() },
+                  onRefreshSavesClick = { viewModel.refreshDataFolder() },
+                  onBackupZipClick = { viewModel.requestBackupSavedataZip() },
+                  onRestoreZipClick = { viewModel.requestRestoreSavedataZip() },
+                  onSelectIsoClick = { viewModel.requestOpenIsoPicker() },
+                  onSearchQueryChange = viewModel::updateSearchQuery,
+                  onCategoryChange = viewModel::selectCategory,
+                )
+              }
+              LauncherTab.MULTIPLAYER -> {
+                MultiplayerScreen(
+                  lanInfo = uiState.lanInfo,
+                  adHocSettings = uiState.adHocSettings,
+                  onRefreshLanClick = { viewModel.refreshLanInfo() },
+                  onUpdateSettings = viewModel::updateAdHocSettings,
+                  onRandomizeMacClick = { viewModel.randomizeVirtualMac() },
+                  onExportNetworkIniClick = { viewModel.requestExportNetworkConfig() },
+                  onLaunchGameClick = onPrimaryLaunchClick,
+                  onCopiedMessage = viewModel::notifyCopied,
+                )
+              }
+              LauncherTab.DATABASE -> {
+                DatabaseScreen(
+                  selectedCategory = uiState.dbCategory,
+                  searchQuery = uiState.dbSearchQuery,
+                  favorites = uiState.dbFavorites,
+                  favoritesOnly = uiState.dbFavoritesOnly,
+                  onCategoryChange = viewModel::selectDatabaseCategory,
+                  onSearchQueryChange = viewModel::updateDatabaseSearchQuery,
+                  onToggleFavorite = viewModel::toggleDbFavorite,
+                  onToggleFavoritesOnly = viewModel::toggleDbFavoritesOnly,
+                )
+              }
+              LauncherTab.SETTINGS -> {
+                SettingsScreen(
+                  currentLanguage = uiState.appLanguage,
+                  dataFolderName = uiState.dataFolderName,
+                  dataFolderSummary = uiState.dataFolderSummary,
+                  iniTarget = uiState.iniTarget,
+                  iniFileName = uiState.iniFileName,
+                  iniSettings = uiState.iniSettings,
+                  isIniBusy = uiState.isIniBusy,
+                  ppssppStatus = uiState.ppssppStatus,
+                  nativeCoreStatus = uiState.nativeCoreStatus,
+                  bundledMotorApk = uiState.bundledMotorApk,
+                  isInstallingMotorApk = uiState.isInstallingMotorApk,
+                  onLanguageSelected = viewModel::setAppLanguage,
+                  onSelectDataFolderClick = { viewModel.requestOpenDataFolderPicker() },
+                  onSelectIniTarget = viewModel::selectIniTarget,
+                  onUpdateIniSettings = viewModel::updateIniSettings,
+                  onReloadIniClick = { viewModel.loadIniFromDataFolder() },
+                  onSaveIniClick = { viewModel.saveIniToDataFolder() },
+                  onSelectVariant = viewModel::setPreferredVariant,
+                  onAutoLaunchToggle = viewModel::setAutoLaunchAfterInstall,
+                  onKeepAwakeToggle = viewModel::setKeepScreenAwake,
+                  onExportConfigClick = { viewModel.requestExportPpssppConfig() },
+                  onInstallBundledApkClick = { viewModel.installBundledMotorApk() },
+                  onInstallPpssppClick = { viewModel.openPpssppPlayStore() },
+                  onChangeIsoClick = { viewModel.requestOpenIsoPicker() },
+                  onUnlinkIsoClick = { viewModel.unlinkIso() },
+                )
               }
             }
           }
         }
       }
+
+      SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .padding(bottom = 64.dp, start = 16.dp, end = 16.dp),
+      )
     }
   }
 
@@ -386,14 +546,10 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
     AlertDialog(
       onDismissRequest = { viewModel.dismissPpssppMissingDialog() },
       containerColor = LacquerSurface,
-      title = { Text("Se requiere el complemento", color = ParchmentText) },
+      title = { Text(strings.addonRequiredTitle, color = ParchmentText) },
       text = {
         Text(
-          if (hasBundled) {
-            "Hay un APK listo en motor/. Pulsa Instalar Complemento para abrir el instalador de Android y confirmar."
-          } else {
-            "No se encontró el complemento instalado ni un APK dentro de motor/. Puedes instalarlo desde Google Play."
-          },
+          if (hasBundled) strings.addonRequiredBodyBundled else strings.addonRequiredBodyStore,
           color = MutedParchment,
         )
       },
@@ -403,12 +559,12 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
             if (hasBundled) viewModel.installBundledMotorApk() else viewModel.openPpssppPlayStore()
           }
         ) {
-          Text(stringResource(id = R.string.install_ppsspp), color = VermilionPrimary)
+          Text(strings.installAddon, color = VermilionPrimary)
         }
       },
       dismissButton = {
         TextButton(onClick = { viewModel.dismissPpssppMissingDialog() }) {
-          Text("Cancelar", color = ParchmentText)
+          Text(strings.cancelLabel, color = ParchmentText)
         }
       },
     )
@@ -417,6 +573,7 @@ private fun Mhp3rdLauncherApp(viewModel: MainViewModel) {
 
 @Composable
 private fun MissingIsoEmptyState(onSelectIsoClick: () -> Unit) {
+  val strings = LocalAppStrings.current
   Box(
     modifier = Modifier
       .fillMaxSize()
@@ -431,12 +588,12 @@ private fun MissingIsoEmptyState(onSelectIsoClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         Text(
-          text = "No hay archivo ISO cargado",
+          text = strings.emptyIsoTitle,
           style = MaterialTheme.typography.titleMedium,
           color = ParchmentText,
         )
         Text(
-          text = "Selecciona tu imagen .ISO para ver los archivos .bin y ejecutar el juego.",
+          text = strings.emptyIsoBody,
           style = MaterialTheme.typography.bodyMedium,
           color = MutedParchment,
           textAlign = TextAlign.Center,
@@ -453,18 +610,11 @@ private fun MissingIsoEmptyState(onSelectIsoClick: () -> Unit) {
             contentColor = ParchmentText,
           ),
         ) {
-          Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+          Icon(Icons.Filled.Album, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(8.dp))
-          Text(stringResource(id = R.string.setup_cta_select_iso))
+          Text(strings.selectIso)
         }
       }
     }
   }
 }
-
-private fun tabIcon(tab: LauncherTab, selected: Boolean) =
-  when (tab) {
-    LauncherTab.HOME -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
-    LauncherTab.FILES -> if (selected) Icons.Filled.Description else Icons.Outlined.Description
-    LauncherTab.SETTINGS -> if (selected) Icons.Filled.Memory else Icons.Outlined.Memory
-  }

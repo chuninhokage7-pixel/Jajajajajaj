@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Google Material Symbols 'stacks' icon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,12.8L3.2,8.4C2.9,8.25 2.9,7.75 3.2,7.6L11.3,3.55C11.74,3.33 12.26,3.33 12.7,3.55L20.8,7.6C21.1,7.75 21.1,8.25 20.8,8.4L12,12.8Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,16.9C11.74,16.9 11.48,16.84 11.24,16.72L3.1,12.65C2.6,12.4 2.4,11.8 2.65,11.3C2.9,10.8 3.5,10.6 4,10.85L12,14.85L20,10.85C20.5,10.6 21.1,10.8 21.35,11.3C21.6,11.8 21.4,12.4 20.9,12.65L12.76,16.72C12.52,16.84 12.26,16.9 12,16.9Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,21C11.74,21 11.48,20.94 11.24,20.82L3.1,16.75C2.6,16.5 2.4,15.9 2.65,15.4C2.9,14.9 3.5,14.7 4,14.95L12,18.95L20,14.95C20.5,14.7 21.1,14.9 21.35,15.4C21.6,15.9 21.4,16.5 20.9,16.75L12.76,20.82C12.52,20.94 12.26,21 12,21Z" />
+</vector>
